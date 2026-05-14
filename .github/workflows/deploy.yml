@@ -1,0 +1,128 @@
+name: Deploy to Production
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+env:
+  DOCKER_REGISTRY: ghcr.io
+  IMAGE_NAME_BACKEND: ${{ github.repository }}/backend
+  IMAGE_NAME_FRONTEND: ${{ github.repository }}/frontend
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Setup Node.js
+      uses: actions/setup-node@v3
+      with:
+        node-version: '18'
+        
+    - name: Install backend dependencies
+      run: cd backend && npm ci
+      
+    - name: Run backend tests
+      run: cd backend && npm test
+      env:
+        NODE_ENV: test
+        
+    - name: Install frontend dependencies
+      run: cd frontend && npm ci
+      
+    - name: Run frontend tests
+      run: cd frontend && npm test -- --watchAll=false
+      
+    - name: Security scan (SAST)
+      run: |
+        cd backend
+        npm install -g snyk
+        snyk test --severity-threshold=high
+      env:
+        SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+
+  build-and-push:
+    needs: test
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push'
+    
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Log in to Container Registry
+      uses: docker/login-action@v2
+      with:
+        registry: ${{ env.DOCKER_REGISTRY }}
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+        
+    - name: Build and push Backend
+      uses: docker/build-push-action@v4
+      with:
+        context: ./backend
+        push: true
+        tags: |
+          ${{ env.DOCKER_REGISTRY }}/${{ env.IMAGE_NAME_BACKEND }}:latest
+          ${{ env.DOCKER_REGISTRY }}/${{ env.IMAGE_NAME_BACKEND }}:${{ github.sha }}
+          
+    - name: Build and push Frontend
+      uses: docker/build-push-action@v4
+      with:
+        context: ./frontend
+        push: true
+        tags: |
+          ${{ env.DOCKER_REGISTRY }}/${{ env.IMAGE_NAME_FRONTEND }}:latest
+          ${{ env.DOCKER_REGISTRY }}/${{ env.IMAGE_NAME_FRONTEND }}:${{ github.sha }}
+
+  deploy:
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push'
+    
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Configure kubectl
+      uses: azure/setup-kubectl@v3
+      with:
+        version: 'latest'
+        
+    - name: Set up Kubeconfig
+      run: |
+        mkdir -p $HOME/.kube
+        echo "${{ secrets.KUBECONFIG }}" | base64 --decode > $HOME/.kube/config
+        
+    - name: Update Kubernetes manifests
+      run: |
+        cd infrastructure/kubernetes
+        sed -i "s|IMAGE_TAG_BACKEND|${{ github.sha }}|g" deployments/backend-deployment.yaml
+        sed -i "s|IMAGE_TAG_FRONTEND|${{ github.sha }}|g" deployments/frontend-deployment.yaml
+        
+    - name: Apply Kubernetes configurations
+      run: |
+        kubectl apply -f infrastructure/kubernetes/namespace.yaml
+        kubectl apply -f infrastructure/kubernetes/configmap.yaml
+        kubectl apply -f infrastructure/kubernetes/secrets.yaml
+        kubectl apply -f infrastructure/kubernetes/deployments/
+        kubectl apply -f infrastructure/kubernetes/services/
+        kubectl apply -f infrastructure/kubernetes/ingress/
+        
+    - name: Wait for rolling update
+      run: |
+        kubectl rollout status deployment/rental-backend -n rental-platform --timeout=5m
+        kubectl rollout status deployment/rental-frontend -n rental-platform --timeout=5m
+        
+    - name: Verify deployment
+      run: |
+        kubectl get pods -n rental-platform
+        kubectl get services -n rental-platform
+        
+    - name: Send deployment notification
+      run: |
+        curl -X POST -H "Content-Type: application/json" \
+          -d '{"text":"✅ Deployment successful! New version deployed to production."}' \
+          ${{ secrets.SLACK_WEBHOOK_URL }}

@@ -1,1 +1,0 @@
-# delala_geza2

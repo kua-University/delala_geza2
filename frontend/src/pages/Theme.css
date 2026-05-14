@@ -1,0 +1,38 @@
+/* ============================================================
+   DELALA 7H — Unified Design System
+   Cream/warm palette across all pages
+   ============================================================ */
+
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+
+:root {
+  /* Core Palette */
+  --cream:       #f5f0e8;
+  --cream-dark:  #ede5d4;
+  --cream-deep:  #e0d5c0;
+  --parchment:   #d4c9a8;
+  --ink:         #1a1208;
+  --ink-soft:    #3a2e1a;
+  --ink-muted:   #6b5a3a;
+  --ink-faint:   #8a7a5a;
+  --gold:        #b8860b;
+  --gold-light:  #d4a017;
+  --gold-faint:  rgba(184,134,11,0.12);
+
+  /* Shared UI */
+  --border:      rgba(180,140,60,0.18);
+  --border-soft: rgba(180,140,60,0.10);
+  --shadow-sm:   0 2px 12px rgba(26,18,8,0.07);
+  --shadow-md:   0 8px 32px rgba(26,18,8,0.11);
+  --shadow-lg:   0 24px 60px rgba(26,18,8,0.16);
+
+  /* Status colours (warm-toned) */
+  --green:       #2d7a4f;
+  --green-bg:    rgba(45,122,79,0.10);
+  --red:         #b83232;
+  --red-bg:      rgba(184,50,50,0.10);
+  --blue:        #2a5f8f;
+  --blue-bg:     rgba(42,95,143,0.10);
+  --amber:       #b8860b;
+  --amber-bg:    rgba(184,134,11,0.10);
+}

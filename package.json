@@ -1,0 +1,23 @@
+{
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "dotenv": "^17.4.2",
+    "pg": "^8.20.0"
+  },
+  "name": "home-rental-platform",
+  "version": "1.0.0",
+  "description": "A comprehensive home rental platform built with React, Express.js, PostgreSQL, and Elasticsearch, designed for high-performance in challenging network conditions (Ethiopian 3G/4G networks).",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs",
+    "test": "tests"
+  },
+  "devDependencies": {},
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs"
+}
